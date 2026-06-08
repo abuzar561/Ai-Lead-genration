@@ -1,0 +1,20 @@
+# Flask web framework
+flask==3.1.1
+flask-cors==5.0.1
+
+# HTTP requests
+requests==2.32.3
+
+# HTML parsing
+beautifulsoup4==4.13.4
+lxml==5.4.0
+
+# User agent rotation
+fake-useragent==2.0.3
+
+# Date handling
+python-dateutil==2.9.0
+
+# Selenium browser automation (Facebook scraper)
+selenium==4.40.0
+webdriver-manager==4.1.1

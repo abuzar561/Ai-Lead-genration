@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadHunter — Facebook AI Lead Finder</title>
+    <meta name="description" content="AI-powered lead finder that scrapes Facebook via Google Dorking to find clients looking for AI automation and web development services.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Ambient background -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-grid"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-crosshairs"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>LeadHunter</h1>
+                    <span class="logo-subtitle">Facebook Lead Finder</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="leads" id="nav-leads">
+                <i class="fas fa-users"></i>
+                <span>Leads</span>
+                <span class="nav-badge" id="leads-count-badge">0</span>
+            </a>
+            <a href="#" class="nav-item" data-page="scraper" id="nav-scraper">
+                <i class="fas fa-spider"></i>
+                <span>Scraper</span>
+            </a>
+            <a href="#" class="nav-item" data-page="keywords" id="nav-keywords">
+                <i class="fas fa-tags"></i>
+                <span>Keywords</span>
+            </a>
+            <a href="#" class="nav-item" data-page="settings" id="nav-settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="scraper-status-pill" id="scraper-status">
+                <div class="status-dot idle" id="status-dot"></div>
+                <span id="status-text">Scraper Idle</span>
+            </div>
+            <div class="api-health" id="api-health">
+                <div class="health-dot" id="health-dot"></div>
+                <span id="health-text">Connecting...</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <button class="sidebar-toggle" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="topbar-search">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search leads..." id="global-search" autocomplete="off">
+                <div class="search-results-dropdown" id="search-dropdown"></div>
+            </div>
+            <div class="topbar-actions">
+                <button class="btn-icon" id="btn-refresh" title="Refresh Data">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button class="btn-icon" id="btn-export" title="Export Leads CSV">
+                    <i class="fas fa-file-export"></i>
+                </button>
+                <button class="btn-primary" id="btn-start-scrape">
+                    <i class="fab fa-facebook"></i>
+                    <span>Scrape Facebook</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ═══════════════════ DASHBOARD PAGE ═══════════════════ -->
+        <section class="page active" id="page-dashboard">
+            <div class="page-header">
+                <div>
+                    <h2>Dashboard</h2>
+                    <p class="page-subtitle">Facebook lead generation overview — Phase 1</p>
+                </div>
+                <div class="page-header-time" id="last-refresh-time">–</div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card" id="stat-total-leads">
+                    <div class="stat-icon" style="--accent: #6C5CE7;">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="total-leads">0</span>
+                        <span class="stat-label">Total Leads</span>
+                    </div>
+                    <div class="stat-glow" style="--accent: #6C5CE7;"></div>
+                </div>
+
+                <div class="stat-card" id="stat-hot-leads">
+                    <div class="stat-icon" style="--accent: #FF6B6B;">
+                        <i class="fas fa-fire"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="hot-leads">0</span>
+                        <span class="stat-label">Hot Leads (80+)</span>
+                    </div>
+                    <div class="stat-glow" style="--accent: #FF6B6B;"></div>
+                </div>
+
+                <div class="stat-card" id="stat-facebook">
+                    <div class="stat-icon" style="--accent: #1877F2;">
+                        <i class="fab fa-facebook"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="facebook-leads">0</span>
+                        <span class="stat-label">Facebook Leads</span>
+                    </div>
+                    <div class="stat-glow" style="--accent: #1877F2;"></div>
+                </div>
+
+                <div class="stat-card" id="stat-avg-score">
+                    <div class="stat-icon" style="--accent: #FECA57;">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="avg-score">0</span>
+                        <span class="stat-label">Avg. Score</span>
+                    </div>
+                    <div class="stat-glow" style="--accent: #FECA57;"></div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Leads by Status</h3>
+                        <span class="chart-badge live"><i class="fas fa-circle"></i> Live</span>
+                    </div>
+                    <div class="chart-body">
+                        <div class="platform-bars" id="status-bars">
+                            <div class="platform-bar" data-status="new">
+                                <div class="bar-label">
+                                    <i class="fas fa-circle" style="color: #6C5CE7;"></i>
+                                    <span>New</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="--fill-color: #6C5CE7; width: 0%;" id="bar-new"></div>
+                                </div>
+                                <span class="bar-value" id="val-new">0</span>
+                            </div>
+                            <div class="platform-bar" data-status="contacted">
+                                <div class="bar-label">
+                                    <i class="fas fa-circle" style="color: #FECA57;"></i>
+                                    <span>Contacted</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="--fill-color: #FECA57; width: 0%;" id="bar-contacted"></div>
+                                </div>
+                                <span class="bar-value" id="val-contacted">0</span>
+                            </div>
+                            <div class="platform-bar" data-status="converted">
+                                <div class="bar-label">
+                                    <i class="fas fa-circle" style="color: #00D2A0;"></i>
+                                    <span>Converted</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="--fill-color: #00D2A0; width: 0%;" id="bar-converted"></div>
+                                </div>
+                                <span class="bar-value" id="val-converted">0</span>
+                            </div>
+                            <div class="platform-bar" data-status="archived">
+                                <div class="bar-label">
+                                    <i class="fas fa-circle" style="color: #555770;"></i>
+                                    <span>Archived</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="--fill-color: #555770; width: 0%;" id="bar-archived"></div>
+                                </div>
+                                <span class="bar-value" id="val-archived">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Score Distribution</h3>
+                    </div>
+                    <div class="chart-body">
+                        <div class="score-rings" id="score-rings">
+                            <div class="score-ring hot">
+                                <svg viewBox="0 0 36 36">
+                                    <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <path class="ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" id="ring-hot"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="ring-hot-val">0</span>
+                                    <span class="ring-text">Hot</span>
+                                </div>
+                            </div>
+                            <div class="score-ring warm">
+                                <svg viewBox="0 0 36 36">
+                                    <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <path class="ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" id="ring-warm"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="ring-warm-val">0</span>
+                                    <span class="ring-text">Warm</span>
+                                </div>
+                            </div>
+                            <div class="score-ring cold">
+                                <svg viewBox="0 0 36 36">
+                                    <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <path class="ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" id="ring-cold"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="ring-cold-val">0</span>
+                                    <span class="ring-text">Cold</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Leads Table -->
+            <div class="table-card">
+                <div class="chart-header">
+                    <h3>Recent Leads</h3>
+                    <a href="#" class="view-all-link" id="view-all-leads">View All <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="leads-table-wrapper">
+                    <table class="leads-table" id="recent-leads-table">
+                        <thead>
+                            <tr>
+                                <th>Lead</th>
+                                <th>Platform</th>
+                                <th>Score</th>
+                                <th>Keywords</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-leads-body">
+                            <tr class="empty-row">
+                                <td colspan="6">
+                                    <div class="empty-state-mini">
+                                        <i class="fas fa-satellite-dish"></i>
+                                        <p>No leads yet. Click "Scrape Facebook" to find clients!</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════ LEADS PAGE ═══════════════════ -->
+        <section class="page" id="page-leads">
+            <div class="page-header">
+                <div>
+                    <h2>All Leads</h2>
+                    <p class="page-subtitle">Browse and manage your Facebook leads</p>
+                </div>
+                <span class="leads-total-badge" id="leads-total-badge">0 leads</span>
+            </div>
+
+            <!-- Filters Bar -->
+            <div class="filters-bar" id="leads-filters">
+                <div class="filter-group">
+                    <label><i class="fas fa-fire"></i> Score</label>
+                    <select id="filter-score">
+                        <option value="all">All Scores</option>
+                        <option value="hot">🔥 Hot (80-100)</option>
+                        <option value="warm">🟡 Warm (50-79)</option>
+                        <option value="cold">🔵 Cold (0-49)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-tag"></i> Status</label>
+                    <select id="filter-status">
+                        <option value="all">All Status</option>
+                        <option value="new">New</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="converted">Converted</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-sort"></i> Sort By</label>
+                    <select id="filter-sort">
+                        <option value="score_desc">Score (High → Low)</option>
+                        <option value="score_asc">Score (Low → High)</option>
+                        <option value="date_desc">Newest First</option>
+                        <option value="date_asc">Oldest First</option>
+                    </select>
+                </div>
+                <div class="filter-spacer"></div>
+                <button class="btn-outline-sm" id="btn-clear-filters">
+                    <i class="fas fa-times"></i> Clear
+                </button>
+            </div>
+
+            <!-- Leads Grid -->
+            <div class="leads-grid" id="leads-grid">
+                <div class="empty-state" id="leads-empty">
+                    <div class="empty-icon">
+                        <i class="fab fa-facebook"></i>
+                    </div>
+                    <h3>No Leads Found</h3>
+                    <p>Start scraping Facebook to discover potential clients.</p>
+                    <button class="btn-primary" id="empty-start-scrape">
+                        <i class="fas fa-rocket"></i> Scrape Facebook
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════ SCRAPER PAGE ═══════════════════ -->
+        <section class="page" id="page-scraper">
+            <div class="page-header">
+                <div>
+                    <h2>Lead Scraper</h2>
+                    <p class="page-subtitle">Toggle the platforms you want, then launch to find potential clients</p>
+                </div>
+            </div>
+
+            <div class="scraper-layout">
+                <!-- Left: Config Card -->
+                <div class="scraper-config-card">
+                    <div class="scraper-platform-header">
+                        <div class="scraper-icon-wrap facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </div>
+                        <div>
+                            <h3>Facebook via Google</h3>
+                            <p>Searches FB posts & groups using Google Dorking</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked id="toggle-facebook">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="scraper-platform-header">
+                        <div class="scraper-icon-wrap reddit">
+                            <i class="fab fa-reddit-alien"></i>
+                        </div>
+                        <div>
+                            <h3>Reddit Lead Subreddits</h3>
+                            <p>Scans r/forhire, r/hiring &amp; more for client posts</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-reddit">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="scraper-meta">
+                        <div class="scraper-meta-item">
+                            <i class="fas fa-clock"></i>
+                            <span>Last Run: <strong id="fb-last-run">Never</strong></span>
+                        </div>
+                        <div class="scraper-meta-item">
+                            <i class="fas fa-users"></i>
+                            <span>Leads Found: <strong id="fb-found">0</strong></span>
+                        </div>
+                        <div class="scraper-meta-item">
+                            <i class="fas fa-code"></i>
+                            <span>Method: <strong>site:facebook.com dorking</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="scraper-progress-wrap">
+                        <div class="scraper-progress" id="fb-progress">
+                            <div class="progress-bar" id="fb-progress-bar"></div>
+                        </div>
+                        <span class="progress-label" id="progress-label">Idle</span>
+                    </div>
+
+                    <div class="scraper-keywords-input">
+                        <label>Extra Keywords <span class="label-hint">(comma-separated, optional)</span></label>
+                        <input type="text" id="scrape-extra-keywords"
+                            placeholder="e.g., need chatbot, AI for business, build website">
+                    </div>
+
+                    <button class="btn-primary btn-lg btn-scrape" id="btn-run-scrape">
+                        <i class="fas fa-rocket"></i>
+                        <span>Launch Scraper</span>
+                        <div class="btn-shine"></div>
+                    </button>
+                </div>
+
+                <!-- Right: Live Log -->
+                <div class="scraper-log-card">
+                    <div class="log-header">
+                        <h3><i class="fas fa-terminal"></i> Live Log</h3>
+                        <button class="btn-icon-sm" id="btn-clear-log" title="Clear log">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="log-body" id="scrape-log-body">
+                        <div class="log-entry system">
+                            <span class="log-time">[ready]</span>
+                            <span>Scraper ready. Launch to begin.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════ KEYWORDS PAGE ═══════════════════ -->
+        <section class="page" id="page-keywords">
+            <div class="page-header">
+                <div>
+                    <h2>Keyword Configuration</h2>
+                    <p class="page-subtitle">Manage keywords used to find clients on Facebook</p>
+                </div>
+            </div>
+
+            <div class="keywords-layout">
+                <div class="keywords-add-card">
+                    <h3><i class="fas fa-plus-circle"></i> Add Keyword</h3>
+                    <div class="keyword-input-group">
+                        <input type="text" id="new-keyword" placeholder="Enter a keyword or phrase...">
+                        <button class="btn-primary" id="btn-add-keyword">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                    <div class="keyword-suggestions">
+                        <p class="suggestions-title">Quick add:</p>
+                        <div class="suggestion-tags">
+                            <button class="tag-btn" data-keyword="need AI automation">need AI automation</button>
+                            <button class="tag-btn" data-keyword="looking for web developer">looking for web developer</button>
+                            <button class="tag-btn" data-keyword="build me a website">build me a website</button>
+                            <button class="tag-btn" data-keyword="chatbot for business">chatbot for business</button>
+                            <button class="tag-btn" data-keyword="automate my workflow">automate my workflow</button>
+                            <button class="tag-btn" data-keyword="need a web application">need a web application</button>
+                            <button class="tag-btn" data-keyword="AI integration">AI integration</button>
+                            <button class="tag-btn" data-keyword="hire a developer">hire a developer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="keywords-list-card">
+                    <h3><i class="fas fa-list"></i> Active Keywords <span class="kw-count" id="kw-count">0</span></h3>
+                    <div class="keywords-list" id="keywords-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════ SETTINGS PAGE ═══════════════════ -->
+        <section class="page" id="page-settings">
+            <div class="page-header">
+                <div>
+                    <h2>Settings</h2>
+                    <p class="page-subtitle">Configure your scraper connection</p>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <div class="settings-card">
+                    <h3><i class="fas fa-server"></i> API Connection</h3>
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label>Backend URL</label>
+                            <input type="text" id="setting-api-url" value="http://localhost:5000" placeholder="http://localhost:5000">
+                            <div class="api-status-inline" id="api-status-inline"></div>
+                        </div>
+                    </div>
+                    <div class="settings-actions">
+                        <button class="btn-outline" id="btn-test-connection">
+                            <i class="fas fa-plug"></i> Test Connection
+                        </button>
+                        <button class="btn-primary" id="btn-save-settings">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3><i class="fas fa-sliders-h"></i> Scraper Settings</h3>
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label>Request Delay (seconds)</label>
+                            <input type="number" id="setting-delay" value="3" min="1" max="30">
+                            <span class="form-hint">Delay between Google searches to avoid rate limiting</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Max Results Per Query</label>
+                            <input type="number" id="setting-max-results" value="10" min="5" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>Minimum Score Threshold</label>
+                            <input type="number" id="setting-min-score" value="0" min="0" max="100">
+                            <span class="form-hint">Only store leads with score above this value</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-card danger-zone">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+                    <p class="danger-desc">Permanently delete all leads from the database. This cannot be undone.</p>
+                    <button class="btn-danger" id="btn-clear-db">
+                        <i class="fas fa-trash"></i> Clear All Leads
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════════ LEAD DETAIL MODAL ═══════════════════ -->
+    <div class="modal-overlay" id="lead-modal">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close"><i class="fas fa-times"></i></button>
+            <div class="modal-header">
+                <div class="modal-lead-icon">
+                    <i class="fab fa-facebook-f"></i>
+                </div>
+                <div class="modal-lead-info">
+                    <h2 id="modal-lead-name">Lead Name</h2>
+                    <div class="modal-lead-meta">
+                        <span class="platform-badge facebook" id="modal-lead-platform">
+                            <i class="fab fa-facebook"></i> Facebook
+                        </span>
+                        <span class="score-badge" id="modal-lead-score">Score: 0</span>
+                        <span class="status-badge new" id="modal-lead-status">new</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h4><i class="fas fa-align-left"></i> Content</h4>
+                    <p id="modal-lead-content" class="modal-content-text">Content preview...</p>
+                </div>
+                <div class="modal-section">
+                    <h4><i class="fas fa-tags"></i> Keywords Matched</h4>
+                    <div class="modal-keywords" id="modal-lead-keywords"></div>
+                </div>
+                <div class="modal-section">
+                    <h4><i class="fas fa-external-link-alt"></i> Source</h4>
+                    <a href="#" target="_blank" id="modal-lead-url" class="source-link">
+                        <i class="fab fa-facebook"></i> View Original Post
+                    </a>
+                </div>
+                <div class="modal-section">
+                    <h4><i class="fas fa-chart-bar"></i> Score Breakdown</h4>
+                    <div class="score-breakdown" id="modal-score-breakdown"></div>
+                </div>
+                <div class="modal-section">
+                    <h4><i class="fas fa-sticky-note"></i> Notes</h4>
+                    <textarea id="modal-lead-notes" placeholder="Add your notes about this lead..."></textarea>
+                </div>
+                <div class="modal-section">
+                    <h4><i class="fas fa-tasks"></i> Status</h4>
+                    <div class="status-buttons">
+                        <button class="status-btn new" data-status="new">
+                            <i class="fas fa-circle"></i> New
+                        </button>
+                        <button class="status-btn contacted" data-status="contacted">
+                            <i class="fas fa-paper-plane"></i> Contacted
+                        </button>
+                        <button class="status-btn converted" data-status="converted">
+                            <i class="fas fa-check-circle"></i> Converted
+                        </button>
+                        <button class="status-btn archived" data-status="archived">
+                            <i class="fas fa-archive"></i> Archived
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-danger-sm" id="modal-delete"><i class="fas fa-trash"></i> Delete</button>
+                <div class="modal-footer-right">
+                    <button class="btn-secondary" id="modal-cancel">Cancel</button>
+                    <button class="btn-primary" id="modal-save"><i class="fas fa-save"></i> Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Scraping Overlay -->
+    <div class="scraping-overlay" id="scraping-overlay">
+        <div class="scraping-card">
+            <div class="scraping-icon">
+                <i class="fab fa-facebook-f"></i>
+                <div class="scraping-pulse"></div>
+            </div>
+            <h3>Scraping Facebook...</h3>
+            <p id="overlay-status-text">Launching Chrome browser</p>
+            <div class="overlay-progress">
+                <div class="overlay-bar" id="overlay-bar"></div>
+            </div>
+            <p class="scraping-note">
+                <i class="fas fa-eye"></i> A Chrome window will open — solve any CAPTCHA if prompted
+            </p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

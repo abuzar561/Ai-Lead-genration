@@ -1,0 +1,42 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# ===== Virtual environments =====
+myenv/
+venv/
+env/
+.venv/
+
+# ===== Databases / local data =====
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*_backup_*.db
+
+# ===== Scraped output =====
+output/
+*.csv
+*.json
+
+# ===== Logs =====
+*.log
+
+# ===== Secrets / environment =====
+.env
+.env.*
+*.ini
+
+# ===== Browser drivers / Playwright =====
+.wdm/
+playwright-report/
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,33 @@
+# Virtual environments
+myenv/
+venv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Scraped output / data
+output/
+*.csv
+*.json
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Environment / secrets
+.env
+.env.*
+*.ini
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

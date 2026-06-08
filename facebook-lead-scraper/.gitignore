@@ -1,0 +1,33 @@
+# Virtual environments
+myenv/
+venv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Databases (local data — do not commit)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+leads_backup_*.db
+
+# Logs
+*.log
+
+# Environment / secrets
+.env
+.env.*
+*.ini
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
