@@ -57,6 +57,13 @@ from scrapers import ScraperManager
 
 # ── logging setup ────────────────────────────────────────────────────────────
 
+# Windows consoles default to cp1252, which can't encode the ✓/═ chars used in
+# some log messages. Force UTF-8 so scrape logging doesn't raise UnicodeEncodeError.
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
     format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
@@ -180,6 +187,9 @@ def api_trigger_scrape():
         return _error("A scrape is already running", 409)
 
     body = request.get_json(silent=True) or {}
+    # Per-platform keywords, e.g. {"facebook": [...], "reddit": [...]}.
+    keywords_by_platform = body.get("keywords_by_platform") or {}
+    # Legacy / fallback single list applied to any platform without its own.
     keywords = body.get("keywords") or DEFAULT_KEYWORDS
     platforms = body.get("platforms") or PLATFORMS
 
@@ -189,20 +199,26 @@ def api_trigger_scrape():
     if not platforms:
         return _error(f"No valid platforms. Choose from: {sorted(valid)}")
 
+    def _kw_for(plat):
+        """Resolve the keyword list for a platform (its own, else the fallback)."""
+        kw = keywords_by_platform.get(plat)
+        return kw if kw else keywords
+
     def _on_complete(leads):
-        """Callback: score leads and insert into DB."""
+        """Callback: score leads (per-platform keywords) and insert into DB."""
         for lead in leads:
-            score_and_enrich(lead, custom_keywords=keywords)
+            score_and_enrich(lead, custom_keywords=_kw_for(lead.get("platform")))
             insert_lead(lead)
         # Log the scrape
         for plat in platforms:
             plat_leads = [l for l in leads if l.get("platform") == plat]
-            log_scrape(plat, json.dumps(keywords[:3]), len(plat_leads))
+            log_scrape(plat, json.dumps(_kw_for(plat)[:3]), len(plat_leads))
         logger.info("Scrape callback: %d leads scored & saved", len(leads))
 
     scraper_manager.run_all_async(
         keywords=keywords,
         platforms=platforms,
+        keywords_by_platform=keywords_by_platform,
         callback=_on_complete,
     )
 
@@ -210,6 +226,7 @@ def api_trigger_scrape():
         "status": "ok",
         "message": "Scrape started",
         "keywords": keywords[:10],  # truncate for response
+        "keywords_by_platform": {p: _kw_for(p)[:10] for p in platforms},
         "platforms": platforms,
     }), 202
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LeadHunter — Facebook AI Lead Finder</title>
+    <title>LeadHunter — AI Lead Finder</title>
     <meta name="description" content="AI-powered lead finder that scrapes Facebook via Google Dorking to find clients looking for AI automation and web development services.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
                 </div>
                 <div class="logo-text">
                     <h1>LeadHunter</h1>
-                    <span class="logo-subtitle">Facebook Lead Finder</span>
+                    <span class="logo-subtitle">Multi-Platform Lead Finder</span>
                 </div>
             </div>
         </div>
@@ -88,8 +88,8 @@
                     <i class="fas fa-file-export"></i>
                 </button>
                 <button class="btn-primary" id="btn-start-scrape">
-                    <i class="fab fa-facebook"></i>
-                    <span>Scrape Facebook</span>
+                    <i class="fas fa-rocket"></i>
+                    <span>Scrape Leads</span>
                 </button>
             </div>
         </header>
@@ -99,7 +99,7 @@
             <div class="page-header">
                 <div>
                     <h2>Dashboard</h2>
-                    <p class="page-subtitle">Facebook lead generation overview — Phase 1</p>
+                    <p class="page-subtitle">Multi-platform lead generation overview</p>
                 </div>
                 <div class="page-header-time" id="last-refresh-time">–</div>
             </div>
@@ -137,6 +137,17 @@
                         <span class="stat-label">Facebook Leads</span>
                     </div>
                     <div class="stat-glow" style="--accent: #1877F2;"></div>
+                </div>
+
+                <div class="stat-card" id="stat-reddit">
+                    <div class="stat-icon" style="--accent: #FF4500;">
+                        <i class="fab fa-reddit-alien"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="reddit-leads">0</span>
+                        <span class="stat-label">Reddit Leads</span>
+                    </div>
+                    <div class="stat-glow" style="--accent: #FF4500;"></div>
                 </div>
 
                 <div class="stat-card" id="stat-avg-score">
@@ -268,7 +279,7 @@
                                 <td colspan="6">
                                     <div class="empty-state-mini">
                                         <i class="fas fa-satellite-dish"></i>
-                                        <p>No leads yet. Click "Scrape Facebook" to find clients!</p>
+                                        <p>No leads yet. Click "Scrape Leads" to find clients!</p>
                                     </div>
                                 </td>
                             </tr>
@@ -283,7 +294,7 @@
             <div class="page-header">
                 <div>
                     <h2>All Leads</h2>
-                    <p class="page-subtitle">Browse and manage your Facebook leads</p>
+                    <p class="page-subtitle">Browse and manage your leads</p>
                 </div>
                 <span class="leads-total-badge" id="leads-total-badge">0 leads</span>
             </div>
@@ -328,12 +339,12 @@
             <div class="leads-grid" id="leads-grid">
                 <div class="empty-state" id="leads-empty">
                     <div class="empty-icon">
-                        <i class="fab fa-facebook"></i>
+                        <i class="fas fa-crosshairs"></i>
                     </div>
                     <h3>No Leads Found</h3>
-                    <p>Start scraping Facebook to discover potential clients.</p>
+                    <p>Start scraping to discover potential clients.</p>
                     <button class="btn-primary" id="empty-start-scrape">
-                        <i class="fas fa-rocket"></i> Scrape Facebook
+                        <i class="fas fa-rocket"></i> Scrape Leads
                     </button>
                 </div>
             </div>
@@ -401,10 +412,10 @@
                         <span class="progress-label" id="progress-label">Idle</span>
                     </div>
 
-                    <div class="scraper-keywords-input">
-                        <label>Extra Keywords <span class="label-hint">(comma-separated, optional)</span></label>
-                        <input type="text" id="scrape-extra-keywords"
-                            placeholder="e.g., need chatbot, AI for business, build website">
+                    <div class="scraper-keywords-hint">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Keywords for each platform are managed on the
+                            <a href="#" id="link-to-keywords">Keywords</a> page.</span>
                     </div>
 
                     <button class="btn-primary btn-lg btn-scrape" id="btn-run-scrape">
@@ -437,37 +448,57 @@
             <div class="page-header">
                 <div>
                     <h2>Keyword Configuration</h2>
-                    <p class="page-subtitle">Manage keywords used to find clients on Facebook</p>
+                    <p class="page-subtitle">Manage the keywords each platform scrapes with</p>
                 </div>
             </div>
 
             <div class="keywords-layout">
+                <!-- ── Facebook keywords ── -->
                 <div class="keywords-add-card">
-                    <h3><i class="fas fa-plus-circle"></i> Add Keyword</h3>
+                    <h3><i class="fab fa-facebook" style="color:#1877F2;"></i> Facebook Keywords
+                        <span class="kw-count" id="kw-count-facebook">0</span></h3>
                     <div class="keyword-input-group">
-                        <input type="text" id="new-keyword" placeholder="Enter a keyword or phrase...">
-                        <button class="btn-primary" id="btn-add-keyword">
+                        <input type="text" id="new-keyword-facebook" placeholder="Add a Facebook keyword...">
+                        <button class="btn-primary" id="btn-add-keyword-facebook">
                             <i class="fas fa-plus"></i> Add
                         </button>
                     </div>
                     <div class="keyword-suggestions">
                         <p class="suggestions-title">Quick add:</p>
                         <div class="suggestion-tags">
-                            <button class="tag-btn" data-keyword="need AI automation">need AI automation</button>
-                            <button class="tag-btn" data-keyword="looking for web developer">looking for web developer</button>
-                            <button class="tag-btn" data-keyword="build me a website">build me a website</button>
-                            <button class="tag-btn" data-keyword="chatbot for business">chatbot for business</button>
-                            <button class="tag-btn" data-keyword="automate my workflow">automate my workflow</button>
-                            <button class="tag-btn" data-keyword="need a web application">need a web application</button>
-                            <button class="tag-btn" data-keyword="AI integration">AI integration</button>
-                            <button class="tag-btn" data-keyword="hire a developer">hire a developer</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="need a website">need a website</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="need AI automation">need AI automation</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="build me a website">build me a website</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="chatbot for business">chatbot for business</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="website for my business">website for my business</button>
+                            <button class="tag-btn" data-platform="facebook" data-keyword="need a landing page">need a landing page</button>
                         </div>
                     </div>
+                    <div class="keywords-list" id="keywords-list-facebook"></div>
                 </div>
 
-                <div class="keywords-list-card">
-                    <h3><i class="fas fa-list"></i> Active Keywords <span class="kw-count" id="kw-count">0</span></h3>
-                    <div class="keywords-list" id="keywords-list"></div>
+                <!-- ── Reddit keywords ── -->
+                <div class="keywords-add-card">
+                    <h3><i class="fab fa-reddit-alien" style="color:#FF4500;"></i> Reddit Keywords
+                        <span class="kw-count" id="kw-count-reddit">0</span></h3>
+                    <div class="keyword-input-group">
+                        <input type="text" id="new-keyword-reddit" placeholder="Add a Reddit keyword...">
+                        <button class="btn-primary" id="btn-add-keyword-reddit">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                    <div class="keyword-suggestions">
+                        <p class="suggestions-title">Quick add:</p>
+                        <div class="suggestion-tags">
+                            <button class="tag-btn" data-platform="reddit" data-keyword="looking for developer">looking for developer</button>
+                            <button class="tag-btn" data-platform="reddit" data-keyword="hire a developer">hire a developer</button>
+                            <button class="tag-btn" data-platform="reddit" data-keyword="looking for freelancer">looking for freelancer</button>
+                            <button class="tag-btn" data-platform="reddit" data-keyword="need a programmer">need a programmer</button>
+                            <button class="tag-btn" data-platform="reddit" data-keyword="automate my workflow">automate my workflow</button>
+                            <button class="tag-btn" data-platform="reddit" data-keyword="need AI developer">need AI developer</button>
+                        </div>
+                    </div>
+                    <div class="keywords-list" id="keywords-list-reddit"></div>
                 </div>
             </div>
         </section>
@@ -609,10 +640,10 @@
     <div class="scraping-overlay" id="scraping-overlay">
         <div class="scraping-card">
             <div class="scraping-icon">
-                <i class="fab fa-facebook-f"></i>
+                <i class="fas fa-crosshairs" id="overlay-icon"></i>
                 <div class="scraping-pulse"></div>
             </div>
-            <h3>Scraping Facebook...</h3>
+            <h3 id="overlay-title">Scraping Leads...</h3>
             <p id="overlay-status-text">Launching Chrome browser</p>
             <div class="overlay-progress">
                 <div class="overlay-bar" id="overlay-bar"></div>

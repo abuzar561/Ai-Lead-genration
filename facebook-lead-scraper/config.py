@@ -5,11 +5,30 @@ All settings are centralized here for easy modification.
 
 import os
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+except Exception:  # pragma: no cover - dotenv optional
+    pass
+
 # =============================================================================
 # Database
 # =============================================================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_PATH = os.path.join(BASE_DIR, "leads.db")
+DATABASE_PATH = os.path.join(BASE_DIR, "leads.db")  # legacy SQLite (fallback only)
+
+# Supabase Postgres connection (credentials come from .env — never commit them).
+SUPABASE_DB = {
+    "host":     os.environ.get("SUPABASE_DB_HOST", ""),
+    "port":     int(os.environ.get("SUPABASE_DB_PORT", "5432")),
+    "user":     os.environ.get("SUPABASE_DB_USER", ""),
+    "password": os.environ.get("SUPABASE_DB_PASSWORD", ""),
+    "dbname":   os.environ.get("SUPABASE_DB_NAME", "postgres"),
+    "sslmode":  os.environ.get("SUPABASE_DB_SSLMODE", "require"),
+}
+
+# True when Supabase creds are present → app uses Postgres instead of SQLite.
+USE_SUPABASE = bool(SUPABASE_DB["host"] and SUPABASE_DB["password"])
 
 # =============================================================================
 # Default Keywords — what signals that someone needs our services

@@ -14,6 +14,7 @@ const APP = {
     currentLeadId: null,
     leads:         [],
     keywords:      [],
+    platformKeywords: {},   // { facebook: [...], reddit: [...] } — set on startup
     isPolling:     false,
     pollInterval:  null,
     overlayTimer:  null,
@@ -117,7 +118,9 @@ async function loadDashboard() {
         animateNumber('hot-leads', hotCount);
 
         const fbPlatform = stats.by_platform?.find(p => p.platform === 'facebook');
-        animateNumber('facebook-leads', fbPlatform?.count || stats.total_leads || 0);
+        const rdPlatform = stats.by_platform?.find(p => p.platform === 'reddit');
+        animateNumber('facebook-leads', fbPlatform?.count || 0);
+        animateNumber('reddit-leads',   rdPlatform?.count || 0);
 
         document.getElementById('leads-count-badge').textContent = stats.total_leads || 0;
         document.getElementById('last-refresh-time').textContent =
@@ -190,7 +193,7 @@ async function loadRecentLeads() {
                     <td colspan="6">
                         <div class="empty-state-mini">
                             <i class="fas fa-satellite-dish"></i>
-                            <p>No leads yet. Click "Scrape Facebook" to find clients!</p>
+                            <p>No leads yet. Click "Scrape Leads" to find clients!</p>
                         </div>
                     </td>
                 </tr>`;
@@ -265,11 +268,11 @@ function renderLeadsGrid(leads) {
     if (leads.length === 0) {
         grid.innerHTML = `
             <div class="empty-state">
-                <div class="empty-icon"><i class="fab fa-facebook"></i></div>
+                <div class="empty-icon"><i class="fas fa-crosshairs"></i></div>
                 <h3>No Leads Found</h3>
-                <p>Try changing filters or scrape Facebook to discover potential clients.</p>
+                <p>Try changing filters or scrape leads to discover potential clients.</p>
                 <button class="btn-primary" onclick="triggerScrape()">
-                    <i class="fas fa-rocket"></i> Scrape Facebook
+                    <i class="fas fa-rocket"></i> Scrape Leads
                 </button>
             </div>`;
         return;
@@ -353,18 +356,24 @@ async function triggerScrape() {
         return;
     }
 
-    const extraRaw = document.getElementById('scrape-extra-keywords')?.value || '';
-    const keywords = extraRaw.split(',').map(k => k.trim()).filter(Boolean);
-    const body     = { platforms };
-    if (keywords.length) body.keywords = keywords;
+    // Pull each enabled platform's keywords from the Keywords page (localStorage).
+    // Empty lists fall back to the backend defaults automatically.
+    const keywordsByPlatform = {};
+    platforms.forEach(p => {
+        const kw = APP.platformKeywords[p] || [];
+        if (kw.length) keywordsByPlatform[p] = kw;
+    });
+
+    const body = { platforms };
+    if (Object.keys(keywordsByPlatform).length) body.keywords_by_platform = keywordsByPlatform;
 
     try {
         if (platforms.includes('facebook'))
             addLogEntry('Facebook: launching Chrome, Google Dorking site:facebook.com', 'info');
         if (platforms.includes('reddit'))
             addLogEntry('Reddit: scanning lead subreddits (r/forhire, r/hiring, ...)', 'info');
-        updateScraperStatus('running');
-        showScrapingOverlay(true);
+        updateScraperStatus('running', platforms);
+        showScrapingOverlay(true, platforms);
 
         const resp = await api('/api/scrape', { method: 'POST', body: JSON.stringify(body) });
         addLogEntry(`Scrape started — platforms: ${(resp.platforms || platforms).join(', ')}`, 'info');
@@ -378,10 +387,28 @@ async function triggerScrape() {
     }
 }
 
-function showScrapingOverlay(show) {
+// Build a human label + icon from a list of platforms
+function platformLabel(platforms) {
+    const names = (platforms || []).map(p => p.charAt(0).toUpperCase() + p.slice(1));
+    if (names.length === 0) return 'Leads';
+    return names.join(' + ');
+}
+
+function platformOverlayIcon(platforms) {
+    const p = platforms || [];
+    if (p.length === 1 && p[0] === 'facebook') return 'fab fa-facebook-f';
+    if (p.length === 1 && p[0] === 'reddit')   return 'fab fa-reddit-alien';
+    return 'fas fa-crosshairs';  // mixed / multiple platforms
+}
+
+function showScrapingOverlay(show, platforms) {
     const overlay = document.getElementById('scraping-overlay');
     const bar     = document.getElementById('overlay-bar');
     if (show) {
+        const title = document.getElementById('overlay-title');
+        const icon  = document.getElementById('overlay-icon');
+        if (title) title.textContent = `Scraping ${platformLabel(platforms)}...`;
+        if (icon)  icon.className = platformOverlayIcon(platforms);
         overlay.classList.add('active');
         // Animate bar slowly (scraping takes ~2-3 min)
         let pct = 0;
@@ -414,7 +441,7 @@ function startPolling() {
                 }
                 document.getElementById('overlay-status-text').textContent =
                     `Scraping ${plat}... (${status.total_leads_found} found)`;
-                updateScraperStatus('running');
+                updateScraperStatus('running', status.current_platform ? [status.current_platform] : undefined);
 
                 const completed = status.platforms_completed?.length || 0;
                 const total     = completed + (status.platforms_remaining?.length || 0) + 1;
@@ -440,7 +467,7 @@ function startPolling() {
                 const bar = document.getElementById('fb-progress-bar');
                 if (bar) { bar.style.width = '100%'; setTimeout(() => { bar.style.width = '0%'; }, 2000); }
 
-                showToast(`Found ${n} Facebook leads!`, n > 0 ? 'success' : 'info');
+                showToast(`Found ${n} lead${n !== 1 ? 's' : ''}!`, n > 0 ? 'success' : 'info');
                 loadDashboard();
                 if (APP.currentPage === 'leads') loadLeads();
             }
@@ -455,13 +482,13 @@ function stopPolling() {
     if (APP.pollInterval) { clearInterval(APP.pollInterval); APP.pollInterval = null; }
 }
 
-function updateScraperStatus(state) {
+function updateScraperStatus(state, platforms) {
     const dot  = document.getElementById('status-dot');
     const text = document.getElementById('status-text');
     const lbl  = document.getElementById('progress-label');
     dot.className = `status-dot ${state}`;
     if (state === 'running') {
-        text.textContent = 'Scraping Facebook...';
+        text.textContent = `Scraping ${platformLabel(platforms)}...`;
         if (lbl) lbl.textContent = 'Running...';
     } else if (state === 'error') {
         text.textContent = 'Scrape Error';
@@ -588,54 +615,69 @@ async function deleteLead() {
 // Keywords
 // ═══════════════════════════════════════════════════════════════════════════
 
-async function loadKeywords() {
+// Seed lists used the first time the page is opened (no saved keywords yet).
+const KW_DEFAULTS = {
+    facebook: ["need a website", "need AI automation", "build me a website",
+               "website for my business", "need a landing page", "looking for web developer"],
+    reddit:   ["looking for developer", "hire a developer", "looking for freelancer",
+               "need a programmer", "automate my workflow", "need AI developer"],
+};
+
+function loadPlatformKeywords() {
     try {
-        const resp    = await api('/api/keywords');
-        const data    = resp.data;
-        const allSet  = new Set(data.default_keywords || []);
-        (data.configs || []).forEach(c => parseJSON(c.keywords, []).forEach(k => allSet.add(k)));
-        APP.keywords = [...allSet];
-        renderKeywords();
-    } catch (err) {
-        showToast('Failed to load keywords: ' + err.message, 'error');
-    }
+        const saved = JSON.parse(localStorage.getItem('platformKeywords') || 'null');
+        if (saved && (saved.facebook || saved.reddit)) {
+            return { facebook: saved.facebook || [], reddit: saved.reddit || [] };
+        }
+    } catch { /* ignore corrupt storage */ }
+    return { facebook: [...KW_DEFAULTS.facebook], reddit: [...KW_DEFAULTS.reddit] };
 }
 
-function renderKeywords() {
-    const list  = document.getElementById('keywords-list');
-    const count = document.getElementById('kw-count');
-    if (count) count.textContent = APP.keywords.length;
+function savePlatformKeywords() {
+    localStorage.setItem('platformKeywords', JSON.stringify(APP.platformKeywords));
+}
 
-    if (APP.keywords.length === 0) {
-        list.innerHTML = '<p style="color:var(--text-muted);font-size:0.84rem;text-align:center;padding:20px">No keywords configured</p>';
+// Called when navigating to the Keywords page — render both platform lists.
+function loadKeywords() {
+    renderPlatformKeywords('facebook');
+    renderPlatformKeywords('reddit');
+}
+
+function renderPlatformKeywords(platform) {
+    const list  = document.getElementById(`keywords-list-${platform}`);
+    const count = document.getElementById(`kw-count-${platform}`);
+    const kws   = APP.platformKeywords[platform] || [];
+    if (count) count.textContent = kws.length;
+    if (!list) return;
+
+    if (kws.length === 0) {
+        list.innerHTML = '<p style="color:var(--text-muted);font-size:0.84rem;text-align:center;padding:20px">No keywords yet — add one above.</p>';
         return;
     }
-    list.innerHTML = APP.keywords.map(kw => `
+    list.innerHTML = kws.map(kw => `
         <div class="keyword-item">
             <span class="keyword-item-text">${escHtml(kw)}</span>
-            <button class="keyword-item-remove" onclick="removeKeyword('${escHtml(kw).replace(/'/g,"\\'")}')">
+            <button class="keyword-item-remove" onclick="removePlatformKeyword('${platform}','${escHtml(kw).replace(/'/g,"\\'")}')">
                 <i class="fas fa-times"></i>
             </button>
         </div>`).join('');
 }
 
-async function addKeyword(keyword) {
+function addPlatformKeyword(platform, keyword) {
     keyword = keyword?.trim();
     if (!keyword) return;
-    if (APP.keywords.includes(keyword)) { showToast('Keyword already exists', 'warning'); return; }
-    try {
-        await api('/api/keywords', { method:'POST', body: JSON.stringify({ keywords:[keyword], platforms:['facebook'] }) });
-        APP.keywords.push(keyword);
-        renderKeywords();
-        showToast(`Added: "${keyword}"`, 'success');
-    } catch (err) {
-        showToast('Failed to add keyword: ' + err.message, 'error');
-    }
+    const kws = APP.platformKeywords[platform] || (APP.platformKeywords[platform] = []);
+    if (kws.includes(keyword)) { showToast('Keyword already exists', 'warning'); return; }
+    kws.push(keyword);
+    savePlatformKeywords();
+    renderPlatformKeywords(platform);
+    showToast(`Added to ${platform}: "${keyword}"`, 'success');
 }
 
-async function removeKeyword(keyword) {
-    APP.keywords = APP.keywords.filter(k => k !== keyword);
-    renderKeywords();
+function removePlatformKeyword(platform, keyword) {
+    APP.platformKeywords[platform] = (APP.platformKeywords[platform] || []).filter(k => k !== keyword);
+    savePlatformKeywords();
+    renderPlatformKeywords(platform);
     showToast(`Removed: "${keyword}"`, 'info');
 }
 
@@ -741,6 +783,78 @@ function debounce(fn, wait) {
 // Event Wiring
 // ═══════════════════════════════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Premium custom dropdowns — replace native <select> popups on dark theme
+// (the underlying <select> is kept hidden and in sync so all existing
+//  change-listeners and .value reads keep working unchanged)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function enhanceSelects() {
+    document.querySelectorAll('.filter-group select').forEach(buildCustomSelect);
+
+    // Close any open dropdown when clicking elsewhere
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.custom-select.open').forEach(w => w.classList.remove('open'));
+    });
+}
+
+function buildCustomSelect(select) {
+    if (select.dataset.enhanced) return;
+    select.dataset.enhanced = '1';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'custom-select';
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'custom-select-trigger';
+    const label = document.createElement('span');
+    label.className = 'cs-label';
+    const caret = document.createElement('i');
+    caret.className = 'fas fa-chevron-down cs-caret';
+    trigger.append(label, caret);
+
+    const panel = document.createElement('div');
+    panel.className = 'custom-select-panel';
+
+    Array.from(select.options).forEach(opt => {
+        const item = document.createElement('div');
+        item.className = 'custom-option';
+        item.innerHTML = opt.textContent;
+        item.dataset.value = opt.value;
+        if (opt.selected) item.classList.add('selected');
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            select.value = opt.value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            wrapper.classList.remove('open');
+        });
+        panel.appendChild(item);
+    });
+
+    // Keep the custom UI in sync with the underlying <select>
+    function sync() {
+        const opt = select.options[select.selectedIndex];
+        label.innerHTML = opt ? opt.textContent : '';
+        panel.querySelectorAll('.custom-option').forEach(o =>
+            o.classList.toggle('selected', o.dataset.value === select.value));
+    }
+    select._csSync = sync;
+    select.addEventListener('change', sync);
+    sync();
+
+    trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = wrapper.classList.contains('open');
+        document.querySelectorAll('.custom-select.open').forEach(w => w.classList.remove('open'));
+        wrapper.classList.toggle('open', !isOpen);
+    });
+
+    select.parentNode.insertBefore(wrapper, select);
+    wrapper.append(trigger, panel, select);   // keep <select> inside (hidden) for state
+    select.classList.add('cs-native-hidden');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // Navigation
@@ -753,6 +867,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Search
     setupSearch();
+
+    // Load saved per-platform keywords (managed on the Keywords page)
+    APP.platformKeywords = loadPlatformKeywords();
 
     // Scrape buttons
     document.getElementById('btn-start-scrape').addEventListener('click', triggerScrape);
@@ -775,11 +892,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Clear filters
     document.getElementById('btn-clear-filters')?.addEventListener('click', () => {
-        document.getElementById('filter-score').value  = 'all';
-        document.getElementById('filter-status').value = 'all';
-        document.getElementById('filter-sort').value   = 'score_desc';
+        const reset = { 'filter-score': 'all', 'filter-status': 'all', 'filter-sort': 'score_desc' };
+        Object.entries(reset).forEach(([id, val]) => {
+            const sel = document.getElementById(id);
+            if (sel) { sel.value = val; sel._csSync?.(); }   // sync the custom dropdown UI
+        });
         loadLeads();
     });
+
+    // Build the premium custom dropdowns
+    enhanceSelects();
 
     // View all leads from dashboard
     document.getElementById('view-all-leads')?.addEventListener('click', e => {
@@ -802,16 +924,24 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.add('active');
         }));
 
-    // Keywords
-    document.getElementById('btn-add-keyword')?.addEventListener('click', () => {
-        const input = document.getElementById('new-keyword');
-        addKeyword(input.value); input.value = '';
+    // Keywords — one add box + Enter key per platform
+    ['facebook', 'reddit'].forEach(platform => {
+        const input = document.getElementById(`new-keyword-${platform}`);
+        document.getElementById(`btn-add-keyword-${platform}`)?.addEventListener('click', () => {
+            addPlatformKeyword(platform, input.value); input.value = '';
+        });
+        input?.addEventListener('keypress', e => {
+            if (e.key === 'Enter') { addPlatformKeyword(platform, e.target.value); e.target.value = ''; }
+        });
     });
-    document.getElementById('new-keyword')?.addEventListener('keypress', e => {
-        if (e.key === 'Enter') { addKeyword(e.target.value); e.target.value = ''; }
-    });
+    // Quick-add suggestion tags (each carries its own data-platform)
     document.querySelectorAll('.tag-btn').forEach(btn =>
-        btn.addEventListener('click', () => addKeyword(btn.dataset.keyword)));
+        btn.addEventListener('click', () => addPlatformKeyword(btn.dataset.platform, btn.dataset.keyword)));
+
+    // "Keywords" link on the Scraper page
+    document.getElementById('link-to-keywords')?.addEventListener('click', e => {
+        e.preventDefault(); navigateTo('keywords');
+    });
 
     // Clear log
     document.getElementById('btn-clear-log')?.addEventListener('click', () => {

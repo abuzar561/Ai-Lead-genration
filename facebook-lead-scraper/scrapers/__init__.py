@@ -76,6 +76,7 @@ class ScraperManager:
         self,
         platform: str,
         keywords: list[str] | None = None,
+        keywords_by_platform: dict[str, list[str]] | None = None,
     ) -> list[dict]:
         """Scrape a single platform and return raw leads."""
         scraper = self.SCRAPERS.get(platform)
@@ -83,7 +84,9 @@ class ScraperManager:
             logger.error("Unknown platform: %s", platform)
             return []
 
-        kw = keywords or DEFAULT_KEYWORDS
+        # Prefer this platform's own keywords, else the shared list, else defaults.
+        platform_kw = (keywords_by_platform or {}).get(platform)
+        kw = platform_kw or keywords or DEFAULT_KEYWORDS
         logger.info("▶ Scraping %s with %d keywords …", platform, len(kw))
 
         try:
@@ -105,6 +108,7 @@ class ScraperManager:
         self,
         keywords: list[str] | None = None,
         platforms: list[str] | None = None,
+        keywords_by_platform: dict[str, list[str]] | None = None,
     ) -> list[dict]:
         """
         Run scrapers for all (or selected) platforms sequentially.
@@ -135,7 +139,7 @@ class ScraperManager:
                 ],
             )
 
-            leads = self.run_platform(plat, kw)
+            leads = self.run_platform(plat, kw, keywords_by_platform)
             all_leads.extend(leads)
 
             with self._lock:
@@ -168,6 +172,7 @@ class ScraperManager:
         self,
         keywords: list[str] | None = None,
         platforms: list[str] | None = None,
+        keywords_by_platform: dict[str, list[str]] | None = None,
         callback: Any = None,
     ) -> threading.Thread:
         """
@@ -175,7 +180,7 @@ class ScraperManager:
         when complete.
         """
         def _worker():
-            leads = self.run_all(keywords, platforms)
+            leads = self.run_all(keywords, platforms, keywords_by_platform)
             if callback:
                 callback(leads)
 

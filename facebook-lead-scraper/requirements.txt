@@ -18,3 +18,10 @@ python-dateutil==2.9.0
 # Selenium browser automation (Facebook scraper)
 selenium==4.40.0
 webdriver-manager==4.1.1
+
+# Playwright browser automation (Reddit scraper)
+playwright==1.60.0
+
+# Supabase Postgres storage
+psycopg2-binary==2.9.10
+python-dotenv==1.2.2
