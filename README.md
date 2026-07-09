@@ -1,6 +1,7 @@
 <div align="center">
 
 # 🎯 AI Lead Generation Suite
+<img width="1911" height="936" alt="Screenshot 2026-07-02 161713" src="https://github.com/user-attachments/assets/e6899708-aaa5-47e2-be79-a6e2a62888e5" />
 
 **A multi-platform toolkit for discovering high-intent business leads — people actively looking for AI automation, websites, and web-development services.**
 
